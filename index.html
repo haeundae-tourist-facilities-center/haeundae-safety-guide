@@ -107,11 +107,11 @@
       display: flex;
       gap: 8px;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       margin-bottom: 13px;
     }
 
-    .back, .change {
+    .back {
       background: #fff;
       border: 1px solid #c8d8e6;
       border-radius: 10px;
@@ -212,8 +212,9 @@
     <section id="viewer" class="viewer">
 
       <div class="toolbar">
-        <button class="back" id="back">← 언어 선택</button>
-        <button class="change" id="change">🌐 Language</button>
+        <button class="back" id="back">
+          ← 언어 선택 / Language
+        </button>
       </div>
 
       <h2 id="posterTitle"></h2>
@@ -252,20 +253,19 @@
     const viewer = document.getElementById('viewer');
     const posterbox = document.getElementById('posterbox');
 
-    function show(lang, write = true) {
+    const baseUrl = location.pathname + location.search;
 
-      // 지원하지 않는 언어면 선택 화면 표시
-      if (!Object.prototype.hasOwnProperty.call(names, lang)) {
+    function isSupported(lang) {
+      return Object.prototype.hasOwnProperty.call(names, lang);
+    }
+
+    function show(lang) {
+
+      // 언어 선택 화면 표시
+      if (!isSupported(lang)) {
         selection.style.display = 'block';
         viewer.style.display = 'none';
         document.documentElement.lang = 'ko';
-
-        if (write) {
-          history.replaceState(
-            null, '',
-            location.pathname + location.search
-          );
-        }
 
         window.scrollTo(0, 0);
         return;
@@ -276,7 +276,7 @@
       viewer.style.display = 'block';
       posterbox.replaceChildren();
 
-      // 모든 언어에서 이미지 3장씩 표시
+      // 언어별 안내판 이미지 3장 표시
       const files = [
         lang + '_1.png',
         lang + '_2.png',
@@ -310,31 +310,48 @@
 
       document.documentElement.lang = lang;
 
-      if (write) {
-        history.replaceState(null, '', '#' + lang);
-      }
-
       window.scrollTo(0, 0);
     }
 
-    // 언어 선택 버튼
+    // 언어 선택 시 방문 기록 추가
     document.querySelectorAll('[data-lang]').forEach(button => {
+
       button.addEventListener('click', () => {
-        show(button.dataset.lang);
+
+        const lang = button.dataset.lang;
+
+        if (!isSupported(lang)) return;
+
+        history.pushState(
+          { fromSelection: true },
+          '',
+          baseUrl + '#' + lang
+        );
+
+        show(lang);
       });
     });
 
-    // 언어 선택 화면으로 돌아가기
-    document.getElementById('back').onclick = () => show(null);
-    document.getElementById('change').onclick = () => show(null);
+    // 언어 선택 버튼으로 돌아가기
+    document.getElementById('back').onclick = () => {
 
-    // URL 해시가 변경될 때 언어 변경
+      if (history.state && history.state.fromSelection) {
+        history.back();
+      } else {
+        history.replaceState(null, '', baseUrl);
+        show(null);
+      }
+
+    };
+
+    // 브라우저 및 휴대폰 뒤로 가기·앞으로 가기
     window.addEventListener('hashchange', () => {
-      show(location.hash.slice(1), false);
+      show(location.hash.slice(1));
     });
 
-    // 최초 접속 시 언어 설정
-    show(location.hash.slice(1), false);
+    // 최초 접속 시 화면 표시
+    show(location.hash.slice(1));
+
   </script>
 
 </body>
